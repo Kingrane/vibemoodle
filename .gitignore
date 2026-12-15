@@ -11,3 +11,4 @@ shot-*.png
 .env.*
 !.env.example
 test.md
+idea-gateway.md

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronLeft, ClipboardCopy, Loader2, Paperclip, Sparkles, Timer, X } from "lucide-react";
+import { Check, ChevronLeft, ClipboardCopy, KeyRound, Loader2, Paperclip, Sparkles, Timer, X } from "lucide-react";
 import type { MoodleModule } from "@/api/types";
 import { gatherMaterial } from "@/api/material";
 import { buildAgentPrompt } from "@/api/agentPrompt";
@@ -8,8 +8,13 @@ import { askSolver, SOLVER_LOGIN, SOLVER_READY } from "@/api/inception";
 import { useSession } from "@/session/useSession";
 import { cx } from "@/lib/cx";
 import { copyText } from "@/lib/clipboard";
+import { SECRET_LOCKED, SECRET_PASSWORD } from "@/lib/promptGate";
+import { PasswordDialog } from "@/ui/PasswordDialog";
 import { PillButton } from "@/ui/primitives";
 import { SuperConfig } from "@/ui/SuperConfig";
+
+/** Пароль на «секретную кнопку» спрашиваем один раз за загрузку приложения. */
+let secretUnlocked = false;
 
 interface SolverState {
   status: "idle" | "loading" | "done" | "error";
@@ -81,8 +86,9 @@ function AnswerView({ text }: { text: string }) {
  * «Супер кнопка» — мгновенный ответ модели: видна только SOLVER_LOGIN (ключ
  * оплачивает владелец), логин перепроверяется на каждый клик. Открывает панель и
  * сразу отправляет материал в модель.
- * «Секретная кнопка» — доступна всем: собирает самодостаточный промпт из условия
- * задания и копирует его в буфер, чтобы отдать агенту-кодеру.
+ * «Секретная кнопка» — собирает самодостаточный промпт из условия задания и
+ * копирует его в буфер, чтобы отдать агенту-кодеру. Если в env задан
+ * `VITE_SECRET_PASSWORD` — сначала спрашиваем пароль (один раз за сессию).
  *
  * Панель не показывается до нажатия: её открывает «супер кнопка», а еле заметная
  * стрелка у края — только открывает, без запроса (там же лежат заготовки).
@@ -102,6 +108,9 @@ export function SuperButton({
   const [files, setFiles] = useState<Attachment[]>([]);
   const [paste, setPaste] = useState("");
   const [copy, setCopy] = useState<CopyState>("idle");
+  /** Пароль на «секретную кнопку» уже введён (живёт до перезагрузки страницы). */
+  const [unlocked, setUnlocked] = useState(secretUnlocked);
+  const [askPassword, setAskPassword] = useState(false);
   /** Ручной фолбэк: браузер не дал буфер — показываем текст для выделения. */
   const [manual, setManual] = useState(false);
   const [promptText, setPromptText] = useState("");
@@ -259,10 +268,21 @@ export function SuperButton({
           </PillButton>
         )}
 
-        {/* «Секретная кнопка» — доступна всем: копирует промпт для агента. */}
-        <PillButton onClick={copyPrompt} disabled={material === null || copy === "busy"}>
+        {/* «Секретная кнопка» — копирует промпт для агента; пароль из env, если задан. */}
+        <PillButton
+          onClick={() => {
+            if (SECRET_LOCKED && !unlocked) {
+              setAskPassword(true);
+              return;
+            }
+            copyPrompt();
+          }}
+          disabled={material === null || copy === "busy"}
+        >
           {copy === "done" ? (
             <Check className="h-4 w-4 text-green" strokeWidth={1.5} />
+          ) : SECRET_LOCKED && !unlocked ? (
+            <KeyRound className="h-4 w-4 text-muted" strokeWidth={1.5} />
           ) : (
             <ClipboardCopy className="h-4 w-4" strokeWidth={1.5} />
           )}
@@ -510,6 +530,22 @@ export function SuperButton({
           </div>,
           document.body,
         )}
+
+      {/* Пароль на «секретную кнопку»: сверяем синхронно, чтобы копирование
+          ушло в том же жесте (иначе Safari отклонит запись в буфер). */}
+      <PasswordDialog
+        open={askPassword}
+        eyebrow="секретная кнопка"
+        hint="промпт для агента · пароль из env"
+        password={SECRET_PASSWORD}
+        onClose={() => setAskPassword(false)}
+        onSuccess={() => {
+          secretUnlocked = true;
+          setUnlocked(true);
+          setAskPassword(false);
+          copyPrompt();
+        }}
+      />
     </>
   );
 }

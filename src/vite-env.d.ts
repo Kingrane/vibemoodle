@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_MOONMATH_API_KEY?: string;
   /** Ключ OrcaRouter для копируемого конфига opencode. */
   readonly VITE_ORCAROUTER_API_KEY?: string;
+  /** Пароль на «секретную кнопку». Пусто — кнопка открыта всем. */
+  readonly VITE_SECRET_PASSWORD?: string;
 }
 
 interface ImportMeta {
