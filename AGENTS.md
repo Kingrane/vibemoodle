@@ -78,7 +78,7 @@ src/
     useTheme.ts    тёмная/светлая тема (ключ mmcs.theme)
     clipboard.ts   копирование в буфер с фолбэком для http/Safari
     opencodeConfig.ts  конфиг opencode для «супер кнопки 2» (coarena, moonmath,
-                   orcarouter)
+                   orcarouter, agentrouter)
     cx.ts, useDebounced.ts
   ui/              AppShell, primitives, CourseCard, FileList, FilePreview,
                    SubmissionForm (форма сдачи), QuizReview (разбор теста),
@@ -181,11 +181,8 @@ modname** (хуки не вызываются для чужих типов):
 **Кнопки на странице материала (`SuperButton.tsx`).** «супер кнопка» видна
 только логину `SOLVER_LOGIN` (`api/inception.ts`, ключ
 `VITE_INCEPTION_API_KEY`; без ключа кнопки нет) и перепроверяет логин на клик.
-«секретная кнопка» собирает промпт (`api/agentPrompt.ts`) из
-`gatherMaterial` и заготовок панели и копирует его; если в env задан
-`VITE_SECRET_PASSWORD` (`lib/promptGate.ts`), сначала спрашивается пароль —
-один раз за загрузку приложения, модалка общая с «супер кнопкой 2»
-(`ui/PasswordDialog.tsx`). Материал тянется заранее
+«секретная кнопка» доступна всем: собирает промпт (`api/agentPrompt.ts`) из
+`gatherMaterial` и заготовок панели и копирует его. Материал тянется заранее
 при монтировании, а запись в буфер идёт **синхронно из обработчика клика** —
 Safari считает жест израсходованным после первого `await` и отклоняет
 `clipboard.writeText`. Если буфер недоступен (http, вебвью на телефоне),
@@ -193,9 +190,10 @@ Safari считает жест израсходованным после пер�
 «супер кнопка 2» (`ui/SuperConfig.tsx`) — конфиг opencode по паролю: пароль
 `VITE_SUPER2_PASSWORD`, без него кнопки нет. После верного пароля
 `lib/opencodeConfig.ts` собирает `opencode.json` только с провайдерами
-`coarena`, `moonmath` (zro.moonmath.ai) и `orcarouter` (deepseek-модели),
-ключи — `VITE_COARENA_API_KEY` / `VITE_MOONMATH_API_KEY` /
-`VITE_ORCAROUTER_API_KEY` (если ключа нет, в конфиг уходит `{env:…}`), и текст
+`coarena`, `moonmath` (zro.moonmath.ai), `orcarouter` и `agentrouter`
+(agentrouter.org) — deepseek-модели. Ключи — `VITE_COARENA_API_KEY` /
+`VITE_MOONMATH_API_KEY` / `VITE_ORCAROUTER_API_KEY` /
+`VITE_AGENTROUTER_API_KEY` (если ключа нет, в конфиг уходит `{env:…}`), и текст
 сразу уходит в буфер; поле с конфигом остаётся для ручного копирования.
 
 Ссылки в строках курса (`CoursePage`) всегда ведут на `/module/:cmid` — материал
